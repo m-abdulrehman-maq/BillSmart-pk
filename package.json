@@ -1,0 +1,21 @@
+{
+  "name": "billsmart",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BillSmart — a household electricity consumption planner for Pakistan (monorepo root).",
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @billsmart/web",
+    "build": "npm run build --workspace @billsmart/web",
+    "start": "npm run start --workspace @billsmart/web",
+    "lint": "npm run lint --workspace @billsmart/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.9.0",
+    "npm": ">=10"
+  }
+}

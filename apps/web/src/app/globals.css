@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/*
+ * BillSmart theme — a restrained green/cream palette.
+ * Tailwind v4 reads these tokens and generates matching utilities
+ * (e.g. `bg-brand-500`, `text-ink`, `border-line`).
+ */
+@theme {
+  /* Cream surfaces */
+  --color-cream-50: #fbf9f3;
+  --color-cream-100: #f5f1e6;
+  --color-cream-200: #ece6d6;
+
+  /* Green brand */
+  --color-brand-50: #eef6f0;
+  --color-brand-100: #d7ebdd;
+  --color-brand-200: #b4d7c0;
+  --color-brand-300: #85bd98;
+  --color-brand-400: #549a6f;
+  --color-brand-500: #2f7d4f;
+  --color-brand-600: #276a43;
+  --color-brand-700: #1f5436;
+  --color-brand-800: #1a4430;
+
+  /* Ink + lines */
+  --color-ink: #1e2a23;
+  --color-ink-muted: #586a60;
+  --color-line: #e4ddcb;
+
+  /* Status accents */
+  --color-warn: #b7791f;
+  --color-warn-soft: #fbf0d8;
+  --color-danger: #b4453a;
+  --color-danger-soft: #f8e4e1;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-xl: 0.9rem;
+}
+
+html.dark {
+  --color-cream-50: #18211c;
+  --color-cream-100: #121a16;
+  --color-cream-200: #243029;
+  --color-ink: #e8efe9;
+  --color-ink-muted: #9aada2;
+  --color-line: #2d3b33;
+  --color-brand-50: #1d3326;
+  --color-brand-100: #244333;
+  --color-warn-soft: #3a2e16;
+  --color-danger-soft: #3a221f;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-cream-100);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Visible, accessible focus ring for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

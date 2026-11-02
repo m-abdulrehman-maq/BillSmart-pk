@@ -1,0 +1,8 @@
+# Placeholder dependency list for the BillSmart FastAPI service.
+# The service is NOT implemented in this milestone — these are the intended
+# core dependencies for when it is built. Pin exact versions at that time.
+#
+# fastapi
+# uvicorn[standard]
+# pydantic
+# python-dotenv
