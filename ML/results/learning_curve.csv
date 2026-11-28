@@ -1,0 +1,6 @@
+n_days,Aam ghar ka average,Global model,Personalized,Kal jitna (baseline),Sirf apna model (Ridge)
+0,11.613,4.521,4.521,4.221,
+7,11.613,4.521,4.647,4.221,
+14,11.613,4.521,4.567,4.221,24.12
+30,11.613,4.521,4.538,4.221,8.94
+60,11.613,4.521,4.564,4.221,7.606

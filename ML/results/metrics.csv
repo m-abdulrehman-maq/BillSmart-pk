@@ -1,0 +1,5 @@
+Model,MAE (units/din),RMSE,MAPE %
+Baseline: kal jitna,3.238,5.306,78.4
+Baseline: 7 din ka average,3.999,6.203,152.3
+Random Forest,3.499,5.521,100.5
+Random Forest (relative),3.466,5.53,97.2
