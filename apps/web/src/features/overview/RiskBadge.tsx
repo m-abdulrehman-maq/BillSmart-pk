@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 
 const copy: Record<RiskStatus, { label: string; tone: "brand" | "warn" | "danger" }> = {
   safe: { label: "Safe", tone: "brand" },
-  warning: { label: "Warning", tone: "warn" },
+  warning: { label: "Close to your target", tone: "warn" },
   over: { label: "Over target", tone: "danger" },
 };
 

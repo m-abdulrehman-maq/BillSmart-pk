@@ -203,6 +203,7 @@ export const mockApi: DataApi = {
     return deriveAlerts({
       meters: state.meters,
       readings: state.readings,
+      appliances: state.appliances,
       asOf,
       alertRead: state.alertRead,
     });

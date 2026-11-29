@@ -58,3 +58,57 @@ export const tariffSlabSchema = z.object({
   maxUnits: z.union([z.coerce.number().positive(), z.null()]),
   ratePkr: z.coerce.number().nonnegative(),
 });
+
+/** Forecast service response schemas (FastAPI /v1/…). */
+
+export const forecastHealthSchema = z.object({
+  status: z.string(),
+  model_loaded: z.boolean(),
+  model_info: z.record(z.string(), z.unknown()),
+});
+
+export const forecastApplianceInputSchema = z.object({
+  name: z.string().min(1).max(60),
+  watts: z.number().positive().max(20_000),
+  hours_per_day: z.number().min(0).max(24),
+  quantity: z.number().int().positive().max(50).default(1),
+});
+
+export const applianceEstimateResponseSchema = z.object({
+  units_per_day: z.number(),
+  units_per_30_days: z.number(),
+  per_appliance: z.array(
+    z.object({
+      name: z.string(),
+      units_per_day: z.number(),
+    }),
+  ),
+});
+
+export const dailyForecastResponseSchema = z.object({
+  method: z.enum(["shared_random_forest", "recent_average_fallback"]),
+  predictions: z.array(
+    z.object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      units: z.number(),
+    }),
+  ),
+});
+
+export const monthProjectionResponseSchema = z.object({
+  stage: z.enum(["A", "B", "C"]),
+  days_in_month: z.number().int().positive(),
+  days_recorded: z.number().int().nonnegative(),
+  days_left: z.number().int().nonnegative(),
+  units_so_far: z.number(),
+  daily_rate_used: z.number(),
+  projected_month_total: z.number(),
+  target_units: z.number(),
+  notice_at_units: z.number(),
+  status: z.enum(["on_track", "notice", "over", "already_over"]),
+  estimated_date_target_is_crossed: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
+  daily_budget_to_stay_under_target: z.number().nullable(),
+});

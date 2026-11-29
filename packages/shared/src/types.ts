@@ -99,14 +99,72 @@ export interface BillBreakdown {
   disclaimer: string;
 }
 
+export type ForecastMethod =
+  | "seven-day-moving-average"
+  | "shared_random_forest"
+  | "recent_average_fallback"
+  | "appliance_estimate";
+
 export interface ForecastResult {
   meterId: string;
-  method: "seven-day-moving-average";
-  /** Honest label so this is never shown as an ML model. */
+  method: ForecastMethod;
+  /** Honest label so local fallback is never shown as an ML model. */
   label: string;
   averageDailyUnits: number;
   projectedCycleUnits: number;
   daily: Array<{ date: string; units: number; kind: "actual" | "forecast" }>;
+}
+
+/** GET /health */
+export interface ForecastHealthResponse {
+  status: string;
+  model_loaded: boolean;
+  model_info: Record<string, unknown>;
+}
+
+/** Appliance payload accepted by the forecast service. */
+export interface ForecastApplianceInput {
+  name: string;
+  watts: number;
+  hours_per_day: number;
+  quantity: number;
+}
+
+/** POST /v1/estimate/appliances */
+export interface ApplianceEstimateResponse {
+  units_per_day: number;
+  units_per_30_days: number;
+  per_appliance: Array<{ name: string; units_per_day: number }>;
+}
+
+/** POST /v1/forecast/daily */
+export interface DailyForecastResponse {
+  method: "shared_random_forest" | "recent_average_fallback";
+  predictions: Array<{ date: string; units: number }>;
+}
+
+export type MonthProjectionStage = "A" | "B" | "C";
+
+export type MonthProjectionStatus =
+  | "on_track"
+  | "notice"
+  | "over"
+  | "already_over";
+
+/** POST /v1/month/projection */
+export interface MonthProjectionResponse {
+  stage: MonthProjectionStage;
+  days_in_month: number;
+  days_recorded: number;
+  days_left: number;
+  units_so_far: number;
+  daily_rate_used: number;
+  projected_month_total: number;
+  target_units: number;
+  notice_at_units: number;
+  status: MonthProjectionStatus;
+  estimated_date_target_is_crossed: string | null;
+  daily_budget_to_stay_under_target: number | null;
 }
 
 export interface Alert {

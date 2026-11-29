@@ -11,11 +11,11 @@ import {
 } from "@billsmart/shared";
 
 const LABEL =
-  "Fallback forecast (7-day moving average). Not an ML model — plug the real endpoint in here later.";
+  "Fallback forecast (7-day moving average). Used when the forecast service is offline.";
 
 /**
- * Same function the UI always calls. When a model API exists, swap the body;
- * keep the return shape.
+ * Local fallback used by forecast-live when the FastAPI service is unreachable.
+ * Keep the return shape stable for charts and callers.
  */
 export function forecastMeter(
   meter: Meter,

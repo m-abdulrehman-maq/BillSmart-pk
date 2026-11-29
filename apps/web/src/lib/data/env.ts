@@ -14,3 +14,12 @@ export function supabaseConfig(): { url: string; anonKey: string } | null {
   if (!url || !anonKey) return null;
   return { url, anonKey };
 }
+
+const DEFAULT_FORECAST_API_URL = "http://127.0.0.1:8000";
+
+/** Base URL for the FastAPI forecast service (no trailing slash). */
+export function forecastApiUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_FORECAST_API_URL?.trim();
+  if (!raw) return DEFAULT_FORECAST_API_URL;
+  return raw.replace(/\/+$/, "");
+}

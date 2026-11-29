@@ -6,8 +6,9 @@ logging readings, planning appliance hours, estimating a bill from **placeholder
 tariff slabs, and raising in-app alerts.
 
 University AI course project: “AI Based Household Electricity Consumption
-Management.” Forecasting currently uses a labelled **7-day moving average
-fallback** until a model endpoint is plugged in.
+Management.” Forecasting prefers the FastAPI service at
+`NEXT_PUBLIC_FORECAST_API_URL`; when that service is offline the UI falls back
+to a labelled **7-day moving average** / local appliance math.
 
 ## Setup
 
@@ -29,11 +30,21 @@ data and no backend.
 
 ## Run
 
+**Terminal 1 — forecast API (optional; UI falls back if offline)**
+
+```powershell
+cd services/api
+.\.venv\Scripts\activate
+uvicorn app.main:app --reload --port 8000
+```
+
+**Terminal 2 — Next.js web app**
+
 ```powershell
 npm run dev
 ```
 
-Open http://localhost:3000
+Open http://localhost:3000 — Swagger for the API: http://127.0.0.1:8000/docs
 
 | Command | What it does |
 | --- | --- |
@@ -45,6 +56,7 @@ Open http://localhost:3000
 
 Demo login (mock mode): **demo@billsmart.pk** / **demo1234**
 
+Forecast wiring notes: [`docs/FORECAST_INTEGRATION.md`](docs/FORECAST_INTEGRATION.md).
 A 5-minute walkthrough is in [`docs/DEMO.md`](docs/DEMO.md). Frontend gap list:
 [`docs/FRONTEND_STATUS.md`](docs/FRONTEND_STATUS.md).
 
@@ -57,7 +69,7 @@ Defined in `apps/web/.env.example` (names only):
 | `NEXT_PUBLIC_USE_MOCK` | `true` / unset = local demo data. `false` = REAL (Supabase REST). |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (REAL mode). |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (REAL mode). |
-| `NEXT_PUBLIC_API_BASE_URL` | Reserved for the FastAPI calc service. |
+| `NEXT_PUBLIC_FORECAST_API_URL` | FastAPI forecast service (default `http://127.0.0.1:8000`). |
 
 Never commit `.env` or `.env.local`.
 
@@ -67,7 +79,7 @@ Never commit `.env` or `.env.local`.
 apps/web          Next.js App Router (TypeScript, Tailwind CSS v4)
 apps/mobile       Reserved (Expo)
 packages/shared   Types, Zod schemas, pure calc / tariff helpers
-services/api      Reserved (FastAPI)
+services/api      FastAPI forecast / estimate / month projection
 supabase/         Reserved (migrations)
 docs/             Requirements, architecture, progress, demo script
 ```
@@ -80,7 +92,7 @@ labelled as ML output.
 
 - Authentication (local users + session cookie; not Supabase Auth until REAL + keys).
 - Persistence (browser `localStorage`).
-- Forecast (7-day moving average, clearly labelled).
+- Forecast when the API is offline (7-day moving average / local appliance math, clearly labelled).
 - Tariff figures (editable placeholders — verify with NEPRA/DISCO).
 - Load-shedding (manual entry, no DISCO feed).
 - Push notifications (permission hook only).

@@ -1,0 +1,13 @@
+{
+  "source": "PRECON dataset (LUMS), House42, whole-house meter, real daily units (kWh)",
+  "note": "Dates are shifted. Day 1 is the oldest reading. Use for the demo home instead of random numbers. Mirrors docs/sample_home_precon_house42.json.",
+  "days": 45,
+  "total_units": 338.3,
+  "average_units_per_day": 7.52,
+  "daily_units": [
+    5.08, 5.9, 5.83, 6.37, 7.21, 4.43, 3.93, 4.72, 6.08, 9.75, 7.32, 8.86, 8.19,
+    6.8, 5.05, 6.18, 5.84, 8.79, 11.43, 15.5, 6.49, 6.14, 5.76, 11.51, 7.96,
+    12.03, 13.2, 11.37, 6.56, 5.93, 7.94, 8.28, 5.97, 6.57, 8.38, 6.23, 7.03,
+    7.2, 6.99, 7.03, 7.59, 7.02, 6.91, 7.33, 7.6
+  ]
+}

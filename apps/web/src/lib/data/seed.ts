@@ -11,6 +11,7 @@ import {
   type TariffConfig,
 } from "@billsmart/shared";
 import { demoAppliances } from "@/features/overview/demo-data";
+import preconHouse42 from "@/lib/data/sample-home-precon-house42.json";
 
 export const DEMO_USER: HouseholdUser = {
   id: "user-demo",
@@ -21,6 +22,10 @@ export const DEMO_USER: HouseholdUser = {
 
 export const METER_MAIN = "meter-main";
 export const METER_UPPER = "meter-upper";
+
+/** Shown on the dashboard demo badge (Main house = PRECON House42). */
+export const PRECON_SAMPLE_HOME_LABEL =
+  "Sample home: real readings from the PRECON dataset (dates shifted)";
 
 export interface MockState {
   meters: Meter[];
@@ -36,7 +41,7 @@ function isoAddDays(iso: string, days: number): string {
   return addCalendarDays(iso, days);
 }
 
-/** Deterministic daily kWh for a demo meter (weekday / weekend / summer). */
+/** Deterministic daily kWh for secondary demo meters (weekday / weekend / summer). */
 function dailyUnitsFor(iso: string, bias: number): number {
   const [y, m, d] = iso.split("-").map(Number);
   const utc = new Date(Date.UTC(y ?? 2026, (m ?? 1) - 1, d ?? 1));
@@ -73,6 +78,42 @@ function buildReadings(
   return rows;
 }
 
+/**
+ * Build cumulative dial readings from a daily kWh series.
+ * `dailyUnits` is oldest → newest; the last value lands on yesterday (`asOf - 1`).
+ */
+export function buildReadingsFromDailyUnits(
+  meterId: string,
+  startCumulative: number,
+  dailyUnits: number[],
+  asOf: string,
+): MeterReading[] {
+  if (dailyUnits.length === 0) return [];
+  const yesterday = isoAddDays(asOf, -1);
+  const firstDate = isoAddDays(yesterday, -(dailyUnits.length - 1));
+  const baselineDate = isoAddDays(firstDate, -1);
+  const rows: MeterReading[] = [
+    {
+      id: `r-${meterId}-${baselineDate}`,
+      meterId,
+      date: baselineDate,
+      cumulativeUnits: startCumulative,
+    },
+  ];
+  let cumulative = startCumulative;
+  for (let i = 0; i < dailyUnits.length; i += 1) {
+    const date = isoAddDays(firstDate, i);
+    cumulative = round(cumulative + (dailyUnits[i] ?? 0), 2);
+    rows.push({
+      id: `r-${meterId}-${date}`,
+      meterId,
+      date,
+      cumulativeUnits: cumulative,
+    });
+  }
+  return rows;
+}
+
 export function createSeedState(asOf: string): MockState {
   const from = isoAddDays(asOf, -59);
   const meters: Meter[] = [
@@ -97,7 +138,12 @@ export function createSeedState(asOf: string): MockState {
   ];
 
   const readings = [
-    ...buildReadings(METER_MAIN, 48_210, 4.6, from, asOf),
+    ...buildReadingsFromDailyUnits(
+      METER_MAIN,
+      48_210,
+      preconHouse42.daily_units,
+      asOf,
+    ),
     ...buildReadings(METER_UPPER, 22_140, 6.55, from, asOf),
   ];
 

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   cycleWindow,
-  riskStatus,
   type Meter,
 } from "@billsmart/shared";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -11,6 +10,8 @@ import { StatCard } from "@/components/ui/StatCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DemoBadge } from "@/components/ui/DemoBadge";
+import { PRECON_SAMPLE_HOME_LABEL } from "@/lib/data/seed";
+import { Badge } from "@/components/ui/Badge";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -18,7 +19,10 @@ import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatDate, formatUnits } from "@/lib/format";
 import { useHousehold } from "@/lib/data/use-household";
-import { forecastMeter } from "@/lib/data/forecast";
+import {
+  mapProjectionStatusToRisk,
+  useMeterForecast,
+} from "@/lib/data/use-meter-forecast";
 import { buildOverviewModel } from "@/features/overview/overview-model";
 import { ConsumptionBars } from "@/features/overview/components/ConsumptionBars";
 import { ApplianceBreakdown } from "@/features/overview/components/ApplianceBreakdown";
@@ -55,10 +59,12 @@ export function OverviewScreen() {
     });
   }, [meter, readings, appliances, asOf]);
 
-  const forecast = useMemo(() => {
-    if (!meter) return null;
-    return forecastMeter(meter, readings, asOf);
-  }, [meter, readings, asOf]);
+  const forecast = useMeterForecast({
+    meter,
+    readings,
+    appliances,
+    asOf,
+  });
 
   if (!ready) return <LoadingState label="Loading dashboard…" />;
   if (error) return <ErrorState message={error} />;
@@ -77,12 +83,25 @@ export function OverviewScreen() {
     );
   }
 
-  const overTarget = model.remainingToTarget < 0;
-  const risk = riskStatus(
-    model.unitsUsed,
-    model.meter.targetUnits,
-    forecast?.projectedCycleUnits ?? model.projectedCycleUnits,
-  );
+  const projection = forecast.projection?.data;
+  const projectedUnits =
+    projection?.projected_month_total ?? model.projectedCycleUnits;
+  const dailyBudget =
+    projection?.daily_budget_to_stay_under_target ?? model.suggestedDailyUnits;
+  const unitsUsed = projection?.units_so_far ?? model.unitsUsed;
+  const remaining = projection
+    ? projection.target_units - projection.units_so_far
+    : model.remainingToTarget;
+  const alreadyOver = remaining < 0;
+  const overBy = alreadyOver ? Math.abs(remaining) : 0;
+  const risk = projection
+    ? mapProjectionStatusToRisk(projection.status)
+    : "safe";
+  const overTarget =
+    projection?.status === "already_over" ||
+    projection?.status === "over" ||
+    alreadyOver;
+  const sourceLabel = forecast.projection?.label;
 
   return (
     <>
@@ -90,8 +109,13 @@ export function OverviewScreen() {
         title="Overview"
         badge={
           <span className="flex flex-wrap items-center gap-2">
-            {mock ? <DemoBadge /> : null}
+            {mock ? <DemoBadge label={PRECON_SAMPLE_HOME_LABEL} /> : null}
             <RiskBadge status={risk} />
+            {sourceLabel ? (
+              <Badge tone={forecast.projection?.source === "local" ? "warn" : "brand"}>
+                {sourceLabel}
+              </Badge>
+            ) : null}
           </span>
         }
         description={`Cycle for "${model.meter.name}". Target ${formatUnits(model.meter.targetUnits)} units.`}
@@ -104,32 +128,32 @@ export function OverviewScreen() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Used this cycle"
-          value={formatUnits(model.unitsUsed)}
+          value={formatUnits(unitsUsed)}
           unit="units"
           icon="bolt"
-          hint={`Over ${model.daysElapsed} days so far`}
+          hint={`Over ${projection?.days_recorded ?? model.daysElapsed} days so far`}
         />
         <StatCard
-          label="Remaining to target"
-          value={formatUnits(Math.abs(model.remainingToTarget))}
+          label={alreadyOver ? "Over target by" : "Remaining to target"}
+          value={formatUnits(alreadyOver ? overBy : remaining)}
           unit="units"
           icon="target"
-          tone={overTarget ? "danger" : "good"}
+          tone={alreadyOver ? "danger" : "good"}
           hint={
-            overTarget
+            alreadyOver
               ? "Target already exceeded"
               : `Target ${formatUnits(model.meter.targetUnits)} units`
           }
         />
         <StatCard
           label="Days left"
-          value={String(model.daysRemaining)}
+          value={String(projection?.days_left ?? model.daysRemaining)}
           icon="calendar"
           hint={`Next reading ${formatDate(model.nextReadingDate)}`}
         />
         <StatCard
           label="Daily budget"
-          value={formatUnits(model.suggestedDailyUnits)}
+          value={formatUnits(dailyBudget ?? 0)}
           unit="units/day"
           icon="plan"
           tone={overTarget ? "warn" : "good"}
@@ -152,26 +176,25 @@ export function OverviewScreen() {
           <CardHeader title="Against target" description="Progress for this cycle." />
           <CardBody className="flex flex-col items-center gap-4">
             <ProgressRing
-              value={model.unitsUsed}
+              value={unitsUsed}
               max={model.meter.targetUnits}
               label="Used vs target"
             />
             <div className="w-full">
               <ProgressBar
-                value={model.unitsUsed}
+                value={unitsUsed}
                 max={model.meter.targetUnits}
                 label="Units used against target"
-                tone={overTarget ? "danger" : risk === "warning" ? "warn" : "brand"}
+                tone={
+                  remaining < 0 ? "danger" : risk === "warning" ? "warn" : "brand"
+                }
               />
             </div>
             <dl className="w-full space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-ink-muted">Month-end forecast</dt>
                 <dd className="font-medium text-ink">
-                  {formatUnits(
-                    forecast?.projectedCycleUnits ?? model.projectedCycleUnits,
-                  )}{" "}
-                  units
+                  {formatUnits(projectedUnits)} units
                 </dd>
               </div>
               <div className="flex justify-between">
@@ -180,6 +203,14 @@ export function OverviewScreen() {
                   <RiskBadge status={risk} />
                 </dd>
               </div>
+              {projection?.estimated_date_target_is_crossed ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">Target crossed (est.)</dt>
+                  <dd className="font-medium text-ink">
+                    {formatDate(projection.estimated_date_target_is_crossed)}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </CardBody>
         </Card>
@@ -188,10 +219,22 @@ export function OverviewScreen() {
       <Card className="mt-6">
         <CardHeader
           title="Actual vs forecast"
-          description={forecast?.label}
+          description={
+            forecast.daily?.needsMoreReadings
+              ? forecast.daily.label
+              : (forecast.daily?.label ?? "Loading forecast…")
+          }
         />
         <CardBody>
-          {forecast ? <ForecastCompare daily={forecast.daily} /> : null}
+          {forecast.daily ? (
+            <ForecastCompare
+              daily={forecast.daily.daily}
+              needsMoreReadings={forecast.daily.needsMoreReadings}
+              needsMessage={forecast.daily.label}
+            />
+          ) : (
+            <p className="text-sm text-ink-muted">Loading forecast…</p>
+          )}
         </CardBody>
       </Card>
 
@@ -216,8 +259,9 @@ export function OverviewScreen() {
       </Card>
 
       <p className="mt-6 text-xs text-ink-muted">
-        Planning estimates only. Forecast uses a 7-day moving average fallback
-        until the ML endpoint is connected.
+        Planning estimates only. When the forecast service is reachable, month
+        projection and the next-7-day chart come from that API; otherwise the
+        app falls back to local calculations.
       </p>
     </>
   );

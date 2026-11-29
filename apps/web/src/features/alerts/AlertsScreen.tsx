@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import type { Alert } from "@billsmart/shared";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -12,11 +14,31 @@ import { InfoPanel } from "@/components/ui/InfoPanel";
 import { useHousehold } from "@/lib/data/use-household";
 import { api } from "@/lib/data/api";
 import { deriveAlerts } from "@/lib/data/alerts";
+
 export function AlertsScreen() {
-  const { ready, error, meters, readings, alertRead, asOf, mock } =
+  const { ready, error, meters, readings, appliances, alertRead, asOf, mock } =
     useHousehold();
-  const alerts = deriveAlerts({ meters, readings, asOf, alertRead });
-  const unread = alerts.filter((a) => !a.read).length;
+  const [alerts, setAlerts] = useState<Alert[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const next = await deriveAlerts({
+        meters,
+        readings,
+        appliances,
+        asOf,
+        alertRead,
+      });
+      if (cancelled) return;
+      setAlerts(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [meters, readings, appliances, asOf, alertRead]);
+
+  const unread = (alerts ?? []).filter((a) => !a.read).length;
 
   if (!ready) return <LoadingState label="Loading alerts…" />;
   if (error) return <ErrorState message={error} />;
@@ -26,7 +48,7 @@ export function AlertsScreen() {
       <PageHeader
         title="Alerts"
         badge={mock ? <DemoBadge /> : undefined}
-        description="In-app notices for predicted overrun and reading day (5 days before). Push is not sent."
+        description="In-app notices when month projection is notice/over, and reading day (5 days before). Push is not sent."
         actions={
           unread > 0 ? (
             <Button
@@ -46,12 +68,16 @@ export function AlertsScreen() {
         (browser permission only) when a provider is chosen.
       </InfoPanel>
 
-      {alerts.length === 0 ? (
+      {alerts === null ? (
+        <div className="mt-6">
+          <LoadingState label="Checking projections…" />
+        </div>
+      ) : alerts.length === 0 ? (
         <div className="mt-6">
           <EmptyState
             icon="alert"
             title="No alerts right now"
-            description="You will see a warning if the fallback forecast exceeds the target, or when a reading day is within 5 days."
+            description="You will see a warning if month projection status is notice or over, or when a reading day is within 5 days."
           />
         </div>
       ) : (

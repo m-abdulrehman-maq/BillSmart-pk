@@ -3,7 +3,8 @@ import { createSeedState, DEMO_USER } from "@/lib/data/seed";
 import { todayIso } from "@/lib/dates";
 import type { HouseholdUser } from "@billsmart/shared";
 
-const STATE_KEY = "billsmart.mock.v1";
+/** Bumped when seed shape/source changes so stale localStorage is replaced. */
+const STATE_KEY = "billsmart.mock.v2";
 const USERS_KEY = "billsmart.users.v1";
 const THEME_KEY = "billsmart.theme";
 

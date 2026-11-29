@@ -1,48 +1,55 @@
 import type { Appliance, Meter, MeterReading } from "@billsmart/shared";
+import { addCalendarDays, round } from "@billsmart/shared";
+import preconHouse42 from "@/lib/data/sample-home-precon-house42.json";
 
 /**
- * Illustrative sample data for the Overview dashboard.
+ * Illustrative sample data helpers for the Overview / seed.
  *
- * Everything here is clearly-labeled demo content, shown so the shell feels
- * real before persistence and auth exist. Numbers are plausible for a Pakistani
- * household but are NOT real readings, bills, or tariffs. A fixed "as of" date
- * keeps the figures stable regardless of when the app is opened.
+ * Main-house daily units come from the public PRECON dataset (LUMS), House42.
+ * Dates are shifted so the last value is yesterday relative to `demoAsOf`.
+ * Appliances and tariff remain editable demo estimates — not from PRECON.
  */
 
-/** The reference date the demo cycle is calculated against. */
+/** The reference date the static demo readings are calculated against. */
 export const demoAsOf = "2026-10-20";
 
 export const demoMeter: Meter = {
   id: "demo-meter-1",
   name: "Main house",
   connectionType: "domestic",
-  billingCycleDay: 6, // readings taken around the 6th each month
-  baselineUnits: 300, // typical units per cycle (historical average)
-  targetUnits: 260, // goal for this cycle
+  billingCycleDay: 6,
+  baselineUnits: 180,
+  targetUnits: 200,
   createdAt: "2026-01-06",
 };
 
-/**
- * Cumulative meter readings for the current cycle (dial values), taken daily
- * from the cycle start. Daily consumption is the difference between readings.
- */
-export const demoReadings: MeterReading[] = [
-  { id: "r01", meterId: "demo-meter-1", date: "2026-10-06", cumulativeUnits: 48210 },
-  { id: "r02", meterId: "demo-meter-1", date: "2026-10-07", cumulativeUnits: 48219 },
-  { id: "r03", meterId: "demo-meter-1", date: "2026-10-08", cumulativeUnits: 48230 },
-  { id: "r04", meterId: "demo-meter-1", date: "2026-10-09", cumulativeUnits: 48238 },
-  { id: "r05", meterId: "demo-meter-1", date: "2026-10-10", cumulativeUnits: 48248 },
-  { id: "r06", meterId: "demo-meter-1", date: "2026-10-11", cumulativeUnits: 48260 },
-  { id: "r07", meterId: "demo-meter-1", date: "2026-10-12", cumulativeUnits: 48269 },
-  { id: "r08", meterId: "demo-meter-1", date: "2026-10-13", cumulativeUnits: 48279 },
-  { id: "r09", meterId: "demo-meter-1", date: "2026-10-14", cumulativeUnits: 48287 },
-  { id: "r10", meterId: "demo-meter-1", date: "2026-10-15", cumulativeUnits: 48298 },
-  { id: "r11", meterId: "demo-meter-1", date: "2026-10-16", cumulativeUnits: 48308 },
-  { id: "r12", meterId: "demo-meter-1", date: "2026-10-17", cumulativeUnits: 48317 },
-  { id: "r13", meterId: "demo-meter-1", date: "2026-10-18", cumulativeUnits: 48329 },
-  { id: "r14", meterId: "demo-meter-1", date: "2026-10-19", cumulativeUnits: 48338 },
-  { id: "r15", meterId: "demo-meter-1", date: "2026-10-20", cumulativeUnits: 48349 },
-];
+/** Cumulative dial readings from PRECON House42 daily kWh (dates shifted). */
+export const demoReadings: MeterReading[] = (() => {
+  const daily = preconHouse42.daily_units;
+  const yesterday = addCalendarDays(demoAsOf, -1);
+  const firstDate = addCalendarDays(yesterday, -(daily.length - 1));
+  const baselineDate = addCalendarDays(firstDate, -1);
+  let cumulative = 48_210;
+  const rows: MeterReading[] = [
+    {
+      id: "r00",
+      meterId: demoMeter.id,
+      date: baselineDate,
+      cumulativeUnits: cumulative,
+    },
+  ];
+  for (let i = 0; i < daily.length; i += 1) {
+    const date = addCalendarDays(firstDate, i);
+    cumulative = round(cumulative + (daily[i] ?? 0), 2);
+    rows.push({
+      id: `r${String(i + 1).padStart(2, "0")}`,
+      meterId: demoMeter.id,
+      date,
+      cumulativeUnits: cumulative,
+    });
+  }
+  return rows;
+})();
 
 /** Editable appliance estimates for the demo household. */
 export const demoAppliances: Appliance[] = [

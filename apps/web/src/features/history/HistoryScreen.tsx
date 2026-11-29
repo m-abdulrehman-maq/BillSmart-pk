@@ -42,7 +42,7 @@ export function HistoryScreen() {
       <PageHeader
         title="History"
         badge={mock ? <DemoBadge /> : undefined}
-        description="All logged days for the selected meter (demo seed is about 60 days)."
+        description="All logged days for the selected meter (Main house uses 45 PRECON sample days)."
       />
       <div className="mb-6 max-w-md">
         <MeterSwitcher meters={meters} value={meter.id} onChange={setMeterId} />

@@ -1,13 +1,18 @@
 import type { ForecastResult } from "@billsmart/shared";
 import { formatDate, formatUnits } from "@/lib/format";
+import { NEEDS_14_DAYS_MESSAGE } from "@/lib/data/forecast-live";
 
-/** Actual vs fallback-forecast daily units (CSS bars, no extra chart library). */
+/** Actual vs forecast daily units (CSS bars, no extra chart library). */
 export function ForecastCompare({
   daily,
   limit = 14,
+  needsMoreReadings = false,
+  needsMessage = NEEDS_14_DAYS_MESSAGE,
 }: {
   daily: ForecastResult["daily"];
   limit?: number;
+  needsMoreReadings?: boolean;
+  needsMessage?: string;
 }) {
   if (daily.length === 0) {
     return (
@@ -19,6 +24,9 @@ export function ForecastCompare({
 
   return (
     <div>
+      {needsMoreReadings ? (
+        <p className="mb-3 text-sm text-ink-muted">{needsMessage}</p>
+      ) : null}
       <ul className="mb-3 flex flex-wrap gap-3 text-xs text-ink-muted">
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-500" />
@@ -26,7 +34,7 @@ export function ForecastCompare({
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-200" />
-          Forecast (7-day average)
+          {needsMoreReadings ? "Appliance estimate" : "Forecast"}
         </li>
       </ul>
       <div className="flex items-end gap-1.5 overflow-x-auto sm:gap-2">

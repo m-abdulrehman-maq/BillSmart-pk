@@ -2,7 +2,8 @@
 
 **Milestone 1: Project foundation and a runnable web shell.** (done)
 **Milestone 2: Public-facing auth pages (UI only).** (done)
-Last updated: 2026-10-22.
+**Forecast API wiring (web → FastAPI).** (done)
+Last updated: 2026-11-29.
 
 ## Environment used
 
@@ -203,6 +204,25 @@ Browser verification (in-app browser, mobile 375px + desktop 1180px):
 > were triggered via the form's own submit and results read in a separate step.
 > The app's real click handlers (button, toggle, links) are wired and work.
 
+## Forecast API integration (2026-11-29)
+
+- Env: `NEXT_PUBLIC_FORECAST_API_URL` (default `http://127.0.0.1:8000`) in
+  `env.ts` + `apps/web/.env.example`.
+- Typed client: `apps/web/src/lib/data/forecast-client.ts` (zod, 5s timeout,
+  `ForecastApiError`). Live wrappers + offline fallback:
+  `forecast-live.ts`.
+- Shared response types/schemas for health, appliance estimate, daily forecast,
+  month projection.
+- Overview uses `/v1/month/projection` for month-end total, status, cross date,
+  daily budget; chart uses `/v1/forecast/daily` when ≥14 days else appliance
+  fill + “Needs 14 days of readings”.
+- Estimate uses `/v1/estimate/appliances` for units; PKR still from shared
+  tariff helpers. Alerts fire on projection `notice` / `over` / `already_over`.
+- Offline badge: **Local estimate (forecast service offline)**. Online: **AI
+  forecast** or **Appliance estimate** (stage A). Demo/mock mode unchanged;
+  Supabase / `real-api` not modified.
+- Manual checklist: [`docs/FORECAST_INTEGRATION.md`](FORECAST_INTEGRATION.md).
+
 ## Pending (next milestones)
 
 1. Connect authentication (Supabase Auth or chosen provider); wire the four
@@ -211,8 +231,7 @@ Browser verification (in-app browser, mobile 375px + desktop 1180px):
 2. Publish real Terms of Service and Privacy Policy and link them from register.
 3. Supabase schema + migrations; wire meters/readings/appliances to real
    persistence.
-4. FastAPI service (`services/api`) for trusted tariff calculations, then
-   forecasting.
+4. Trusted tariff calculations on the API (beyond forecast endpoints).
 5. Make meters/readings/appliances/plan interactive (create/edit/save).
 6. Expo mobile app (`apps/mobile`) reusing `@billsmart/shared`.
 7. Reading-day reminders (in-app first; push notifications later).
@@ -221,10 +240,18 @@ Browser verification (in-app browser, mobile 375px + desktop 1180px):
 
 ## How to run (Windows PowerShell)
 
-From a **fresh PowerShell window**:
+**Terminal 1 — FastAPI forecast service**
 
 ```powershell
-cd C:\Users\User\BillSmart
+cd services/api
+.\.venv\Scripts\activate
+uvicorn app.main:app --reload --port 8000
+```
+
+**Terminal 2 — Next.js**
+
+```powershell
+cd C:\Users\User\Documents\BillSmart-pk
 npm install        # first time only (or after dependency changes)
 npm run dev
 ```
