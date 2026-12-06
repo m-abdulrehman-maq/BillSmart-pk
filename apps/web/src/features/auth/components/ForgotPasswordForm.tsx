@@ -5,6 +5,8 @@ import { FormField } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/Button";
 import { InfoPanel } from "@/components/ui/InfoPanel";
 import { compactErrors, emailError } from "@/features/auth/validation";
+import { requestPasswordReset } from "@/lib/auth/session";
+import { isMockMode } from "@/lib/data/env";
 
 interface Errors {
   email?: string;
@@ -14,8 +16,9 @@ export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = compactErrors({ email: emailError(email) });
     setErrors(nextErrors);
@@ -23,9 +26,25 @@ export function ForgotPasswordForm() {
       setNotice(null);
       return;
     }
-    setNotice(
-      "No reset email is sent in this build. In demo mode sign in with demo@billsmart.pk / demo1234.",
-    );
+
+    if (isMockMode()) {
+      setNotice(
+        "No reset email is sent in demo mode. Sign in with demo@billsmart.pk / demo1234.",
+      );
+      return;
+    }
+
+    setPending(true);
+    try {
+      await requestPasswordReset(email);
+      setNotice(
+        "If that email is registered, Supabase will send a reset link. Check inbox and spam.",
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not send reset email.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -46,14 +65,16 @@ export function ForgotPasswordForm() {
         inputMode="email"
       />
 
-      <Button type="submit">Send reset link</Button>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Sending…" : "Send reset link"}
+      </Button>
 
       {notice ? <InfoPanel role="status">{notice}</InfoPanel> : null}
 
       <InfoPanel>
-        When password reset is connected, we&apos;ll email a secure link to the
-        address above. You&apos;d then check your inbox (and spam folder) to
-        continue. No email is sent yet.
+        {isMockMode()
+          ? "Demo mode does not send email. Use the demo login on the sign-in page."
+          : "Password reset uses Supabase Auth. Configure the Site URL and redirect URLs in the Supabase dashboard."}
       </InfoPanel>
     </form>
   );
