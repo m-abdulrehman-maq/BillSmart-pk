@@ -66,10 +66,12 @@ Defined in `apps/web/.env.example` (names only):
 
 | Name | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_USE_MOCK` | `true` / unset = local demo data. `false` = REAL (Supabase REST). |
+| `NEXT_PUBLIC_USE_MOCK` | `true` / unset = local demo data. `false` = REAL (Supabase Auth + Postgres). |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (REAL mode). |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (REAL mode). |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase **publishable** key `sb_publishable_…` (REAL mode). Never service_role. |
 | `NEXT_PUBLIC_FORECAST_API_URL` | FastAPI forecast service (default `http://127.0.0.1:8000`). |
+
+REAL-mode setup: [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
 
 Never commit `.env` or `.env.local`.
 
