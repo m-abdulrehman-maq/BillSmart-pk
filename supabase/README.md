@@ -1,15 +1,22 @@
-# supabase (reserved)
+# supabase
 
-Reserved for the BillSmart Supabase backend configuration and database
-migrations, to be implemented in a later milestone.
+Postgres schema and optional seed for BillSmart.
 
-- `migrations/` — SQL migrations for the database schema (meters, readings,
-  appliances, cycles, reminders). Empty for now.
+## Migrations
 
-## Not yet done
+| File | Purpose |
+| --- | --- |
+| `migrations/0001_init.sql` | households, meters, appliances (`meter_id`), readings, RLS |
+| `migrations/0002_appliances_meter_id.sql` | Add `meter_id` if you ran an older 0001 without it |
 
-No Supabase project, schema, or credentials exist in this milestone. The app
-runs fully offline on demo data and **does not require a Supabase account** to
-start. Real credentials must never be committed — use environment files
-(`apps/web/.env.local`, `services/api/.env`) based on the provided
-`.env.example` templates.
+Run in the Supabase **SQL Editor** (or via the Supabase CLI if you use it).
+
+## Seed
+
+`seed.sql` — optional PRECON House42 readings for a demo Auth user’s meter.
+Edit `demo_email` inside the script first. See `docs/SUPABASE_SETUP.md`.
+
+## Credentials
+
+Never commit `.env` / service_role keys. Web app uses only
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable).
