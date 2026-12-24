@@ -79,3 +79,4 @@ services/ml/data/
    services/ml/data/
    *.joblib
    .ipynb_checkpoints/
+.claude/
