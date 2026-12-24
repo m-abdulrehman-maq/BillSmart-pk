@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { PLACEHOLDER_TARIFF } from "@billsmart/shared";
 import { api, isMockMode } from "@/lib/data/api";
+import { hydrateRealApi } from "@/lib/data/real-api";
+import {
+  getRealState,
+  subscribeRealStore,
+} from "@/lib/data/real-store";
 import { subscribeMockStore, getMockState } from "@/lib/data/mock-store";
 import type { MockState } from "@/lib/data/seed";
 import { todayIso } from "@/lib/dates";
@@ -26,11 +32,13 @@ const empty: MockState = {
 };
 
 function subscribe(listener: () => void) {
-  return subscribeMockStore(listener);
+  return isMockMode()
+    ? subscribeMockStore(listener)
+    : subscribeRealStore(listener);
 }
 
 function getSnapshot(): MockState {
-  return getMockState();
+  return isMockMode() ? getMockState() : getRealState();
 }
 
 function getServerSnapshot(): MockState {
@@ -49,7 +57,7 @@ export function useHousehold() {
         if (isMockMode()) {
           await api.listMeters();
         } else {
-          await api.listMeters();
+          await hydrateRealApi();
         }
         if (!cancelled) setReady(true);
       } catch (err) {
@@ -67,6 +75,10 @@ export function useHousehold() {
 
   const reload = useCallback(() => {
     setError(null);
+    if (isMockMode()) return;
+    void hydrateRealApi().catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Failed to reload data.");
+    });
   }, []);
 
   return {
@@ -75,6 +87,7 @@ export function useHousehold() {
     asOf: todayIso(),
     mock: isMockMode(),
     ...state,
+    tariff: state.tariff.slabs.length ? state.tariff : PLACEHOLDER_TARIFF,
     reload,
   };
 }
